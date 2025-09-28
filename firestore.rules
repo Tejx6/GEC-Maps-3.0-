@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default rule: Deny all reads and writes unless explicitly allowed
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // LOCATIONS
+    // This rule is the fix. It explicitly allows authenticated users to 'update' a location,
+    // which is what happens when we add the image URL.
+    match /locations/{locationId} {
+      allow read: if true;
+      allow update, create, delete: if request.auth != null;
+
+      // SUB-COLLECTIONS (Reviews, Faculty, Notices)
+      match /{subcollection}/{docId} {
+        allow read: if true;
+        allow create, update, delete: if request.auth != null;
+      }
+    }
+
+    // EVENTS
+    match /events/{eventId} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null;
+    }
+
+    // USERS
+    match /users/{userId} {
+      allow read, create: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
